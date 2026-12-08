@@ -7,6 +7,13 @@
   const localize = (id) => products[id] ? { ...products[id], ...(translations[id] || {}) } : null;
   const copy = lang === "en" ? { planned: "Coming soon", content: "Related content", detail: "Details", included: "What’s included", related: "Related courses & books", marketplaces: "Available from", externalNote: "Price, availability and shipping follow the seller's terms.", close: "Close", month: "month", year: "year", request: "Request an order", inquire: "Ask about availability", external: "Ask for a seller link", plannedAction: "Request launch notice", statusRequest: "Review product and checkout terms", statusInquiry: "Schedule and availability to be confirmed", statusExternal: "Seller link pending", statusPlanned: "Coming soon" } : { planned: "출시 예정", content: "연계 콘텐츠", detail: "상세 보기", included: "포함 콘텐츠", related: "연결된 강의·교재", marketplaces: "외부 판매처", externalNote: "가격·재고·배송은 판매처 기준입니다.", close: "닫기", month: "월", year: "년", request: "주문 신청", inquire: "일정·수강 문의", external: "판매처 문의", plannedAction: "출시 알림 신청", statusRequest: "상품·제공 조건 확인 후 주문", statusInquiry: "일정·제공 가능 여부 확인 후 안내", statusExternal: "판매처 상품 링크 확인 중", statusPlanned: "출시 예정" };
   const checkoutSuffix = lang === "en" ? "&lang=en" : "";
+  // 카드사 심사 기준(제공기간·시작일·열람기간·할부) 고지 — checkout.html 과 같은 문구를 상세 모달에도 표시한다.
+  const policy = window.STARGATE_POLICY || {};
+  const policyMarkup = (type) => {
+    const lines = typeof policy.lines === "function" ? policy.lines(type, lang) : [];
+    if (!lines.length) return "";
+    return `<div class="modal-terms"><b>${lang === "en" ? "Service period & payment terms" : "이용 기간·결제 조건"}</b><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul><a href="/refund.html" target="_blank" rel="noopener">${lang === "en" ? "See the full refund & service policy" : "환불정책에서 전체 기준 보기"}</a></div>`;
+  };
   const money = new Intl.NumberFormat(lang === "en" ? "en-US" : "ko-KR", { style: "currency", currency: catalog.currency, maximumFractionDigits: 0 });
   const bindings = {
     courses: ["course-koi-advanced", "course-algorithm-bundle", "course-kmo-number-combination", "course-koi-intro"],
@@ -16,7 +23,7 @@
   };
 
   const marketplaceStyle = document.createElement("style");
-  marketplaceStyle.textContent = ".marketplace-box{margin-top:12px;padding:11px;border:1px solid #DDE5EE;border-radius:10px;background:#FAFBFC}.marketplace-title{font-size:11.5px;font-weight:800;color:var(--navy);margin-bottom:7px}.marketplace-links{display:grid;grid-template-columns:1fr 1fr;gap:7px}.marketplace-link{display:flex;align-items:center;justify-content:center;min-height:36px;padding:8px;border:1px solid #D7DEE8;border-radius:8px;background:#fff;color:#263B50;font-size:11.5px;font-weight:750;text-align:center;transition:.15s}.marketplace-link:hover{border-color:var(--gold);box-shadow:0 5px 14px rgba(11,42,74,.08);transform:translateY(-1px)}.marketplace-note{margin-top:6px;color:var(--gray);font-size:10.5px}.product-modal .marketplace-box{margin-top:18px}@media(max-width:420px){.marketplace-links{grid-template-columns:1fr}}";
+  marketplaceStyle.textContent = ".marketplace-box{margin-top:12px;padding:11px;border:1px solid #DDE5EE;border-radius:10px;background:#FAFBFC}.marketplace-title{font-size:11.5px;font-weight:800;color:var(--navy);margin-bottom:7px}.marketplace-links{display:grid;grid-template-columns:1fr 1fr;gap:7px}.marketplace-link{display:flex;align-items:center;justify-content:center;min-height:36px;padding:8px;border:1px solid #D7DEE8;border-radius:8px;background:#fff;color:#263B50;font-size:11.5px;font-weight:750;text-align:center;transition:.15s}.marketplace-link:hover{border-color:var(--gold);box-shadow:0 5px 14px rgba(11,42,74,.08);transform:translateY(-1px)}.marketplace-note{margin-top:6px;color:var(--gray);font-size:10.5px}.product-modal .marketplace-box{margin-top:18px}.modal-terms{margin-top:14px;border:1px solid #E6D9AE;background:#FFFDF4;border-radius:10px;padding:12px 14px}.modal-terms b{display:block;color:var(--navy);font-size:12.5px;margin-bottom:5px}.modal-terms ul{margin:0;padding-left:18px}.modal-terms li{font-size:12.5px;color:#4A4230;margin:2px 0}.modal-terms a{display:inline-block;margin-top:5px;color:var(--navy);font-weight:750;font-size:12px}@media(max-width:420px){.marketplace-links{grid-template-columns:1fr}}";
   document.head.appendChild(marketplaceStyle);
 
   const marketplaceMarkup = (id, item) => {
@@ -95,7 +102,7 @@
     if (!item) return;
     const modal = ensureModal();
     const related = relatedIds(item).map((relatedId) => `<button type="button" data-detail="${relatedId}">${label(relatedId)}</button>`).join("");
-    document.getElementById("product-modal-content").innerHTML = `<div class="modal-kicker">${item.type.replaceAll("_", " ")} · ${item.sku}</div><h2 id="product-modal-title">${item.name}</h2><p class="modal-summary">${item.summary}</p><div class="modal-price">${salesMode(id) === "request" ? money.format(item.amount) : (lang === "en" ? "Terms confirmed before ordering" : "거래조건 확인 후 안내")}</div><h3>${copy.included}</h3><ul>${item.contents.map((content) => `<li>${content}</li>`).join("")}</ul>${related ? `<h3>${copy.related}</h3><div class="modal-related">${related}</div>` : ""}${actionFor(id, item, true)}${marketplaceMarkup(id, item)}`;
+    document.getElementById("product-modal-content").innerHTML = `<div class="modal-kicker">${item.type.replaceAll("_", " ")} · ${item.sku}</div><h2 id="product-modal-title">${item.name}</h2><p class="modal-summary">${item.summary}</p><div class="modal-price">${salesMode(id) === "request" ? money.format(item.amount) : (lang === "en" ? "Terms confirmed before ordering" : "거래조건 확인 후 안내")}</div>${policyMarkup(item.type)}<h3>${copy.included}</h3><ul>${item.contents.map((content) => `<li>${content}</li>`).join("")}</ul>${related ? `<h3>${copy.related}</h3><div class="modal-related">${related}</div>` : ""}${actionFor(id, item, true)}${marketplaceMarkup(id, item)}`;
     modal.setAttribute("aria-hidden", "false");
     document.body.classList.add("modal-open");
     modal.querySelector(".product-modal__close").focus();

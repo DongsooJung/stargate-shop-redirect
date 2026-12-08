@@ -62,6 +62,44 @@
 
   };
 
+  /**
+   * 카드결제(나이스페이) 심사 기준 고지 값.
+   * refund.html 의 "이용 기간·결제 조건" 표와 같은 기준을 상품 상세(주문) 화면·상세 모달에 표시한다.
+   * 값을 바꿀 때는 refund.html·terms.html 도 함께 바꾼다.
+   */
+  window.STARGATE_POLICY = {
+    version: "2026-12-08",
+    installmentMaxMonths: 6,
+    serviceStartWithinDays: 60,
+    servicePeriodMaxMonths: 6,
+    digitalAccessMaxMonths: 12,
+    ko: {
+      heading: "이용 기간·결제 조건",
+      installment: "카드결제: 일시불 또는 최대 6개월 할부",
+      serviceStart: "서비스 시작일(개강·사전예약): 결제일로부터 60일 이내에 제공이 시작됩니다",
+      servicePeriod: "서비스 제공기간: 결제일로부터 최대 6개월 이내에 제공이 완료됩니다",
+      digitalAccess: "열람·다운로드 기간: 결제일로부터 최대 1년",
+      total: "서비스 제공기간·시작일은 결제 전 주문 화면과 환불정책에 표시된 기준을 따릅니다."
+    },
+    en: {
+      heading: "Service period & payment terms",
+      installment: "Card payment: lump sum or up to 6 monthly instalments",
+      serviceStart: "Service start (opening date / pre-registration): begins within 60 days of payment",
+      servicePeriod: "Service period: the purchased service is completed within 6 months of payment",
+      digitalAccess: "Access & download period: up to 1 year from payment",
+      total: "The service period and start date follow the terms shown on the order page and the refund policy."
+    },
+    /** 상품 유형별 고지 문구. (course/live/offline/consulting/mentoring = 서비스형) */
+    lines(type, lang) {
+      const copy = this[lang === "en" ? "en" : "ko"];
+      const service = ["course", "live", "offline", "consulting", "mentoring"];
+      if (service.includes(type)) return [copy.servicePeriod, copy.serviceStart, copy.installment];
+      if (type === "digital_book") return [copy.digitalAccess, copy.installment];
+      if (type === "subscription") return [copy.servicePeriod, copy.installment];
+      return [copy.installment];
+    }
+  };
+
   window.STARGATE_CATALOG.i18n = {
     en: {
       "ebook-koi-25": { name: "100 Essential Algorithms by a KOI Award Winner", summary: "An ISBN-registered 208-page PDF guide to 100 essential algorithms arranged in an eight-part learning sequence.", contents: ["100 essential algorithms in 8 parts", "C++17 reference code, worked examples, exercises", "208-page PDF · ISBN 979-11-994914-3-4"] },
